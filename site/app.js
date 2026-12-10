@@ -1,0 +1,220 @@
+// 電車看板 — 西武新宿線・拝島線 発車標（静的サイト版）
+// 時刻表ロジックは logic.js（Grok Bot Page 版から移植）、ここは描画と運行情報の取得。
+import { LOOK, TYPES, DESTS, HOLIDAYS, META, EXTRA_DATES, JST, DOW, p2, dateKey, kindOf, fmtT, trainKey, upcoming, toEn } from "./logic.js";
+
+const TID_URL = "https://mini-tokyo.appspot.com/tid";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ?at=2026-12-11T23:00:00+09:00 で時刻を固定（動作確認用）
+const params = new URLSearchParams(location.search);
+const fixedAt = params.get("at") ? Date.parse(params.get("at")) : NaN;
+const t0 = Date.now();
+const nowMs = () => (isNaN(fixedAt) ? Date.now() : fixedAt + (Date.now() - t0));
+
+const state = {
+  station: params.get("station") || "下井草",
+  mode: "auto",
+  snap: { updatedAt: "", lines: [], trains: {} }, // status.json
+  live: null, // ブラウザが直接取った /tid { trains, at }
+  refreshing: false,
+};
+if (!META.some((m) => m.name === state.station)) state.station = "下井草";
+
+function jstIso(ms) {
+  const d = new Date(ms + JST);
+  return d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate()) + "T" + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) + ":" + p2(d.getUTCSeconds()) + "+09:00";
+}
+
+// ---------- 運行情報 ----------
+async function loadStatus() {
+  try {
+    const r = await fetch("status.json?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (j && Array.isArray(j.lines)) state.snap = { trains: {}, ...j };
+  } catch (e) {
+    console.warn("status.json:", e);
+  }
+}
+// Mini Tokyo 3D の公開エンドポイントは CORS 全許可なので、ブラウザから直接取れる
+async function loadLive() {
+  try {
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch(TID_URL, { signal: ctl.signal });
+    clearTimeout(to);
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    const trains = {};
+    for (const x of data) {
+      const m = /^Seibu\.(Shinjuku|Haijima)\.(\d+)$/.exec((x && x.id) || "");
+      if (m && typeof x.delay === "number") trains[m[1] + "." + m[2]] = Math.round(x.delay / 60000);
+    }
+    if (Object.keys(trains).length) state.live = { trains, at: jstIso(Date.now()) };
+  } catch (e) {
+    console.warn("tid:", e);
+  }
+}
+async function refreshAll() {
+  state.refreshing = true;
+  $("refresh").disabled = true;
+  await Promise.all([loadStatus(), loadLive()]);
+  state.refreshing = false;
+  $("refresh").disabled = false;
+  render(true);
+}
+
+// ---------- 描画 ----------
+let lastPanels = "", lastNotes = "";
+
+function render(force) {
+  const now = nowMs();
+  const local = now + JST;
+  const dayStartLocal = Math.floor((local - 4 * 3600000) / 86400000) * 86400000;
+  const nowSec = (local - dayStartLocal) / 1000;
+  const noonReal = dayStartLocal + 12 * 3600000 - JST;
+  const mode = state.mode;
+  const kToday = mode === "auto" ? kindOf(noonReal) : mode;
+  const kTomorrow = mode === "auto" ? kindOf(noonReal + 86400000) : mode;
+  const holiday = HOLIDAYS[dateKey(noonReal)];
+  const dToday = dateKey(noonReal);
+  const dTomorrow = dateKey(noonReal + 86400000);
+  const extraDay = EXTRA_DATES.indexOf(dToday) >= 0;
+  const si = Math.max(0, META.findIndex((m) => m.name === state.station));
+  const meta = META[si];
+
+  // 遅延データ：status.json と、ブラウザで直接取得した分のうち新しい方
+  let snap = state.snap;
+  let trains = snap.trains || {};
+  let trainsAt = snap.trainsAt || "";
+  let trainsStale = !!snap.trainsStale;
+  if (state.live && (!trainsAt || Date.parse(state.live.at) >= Date.parse(trainsAt))) {
+    trains = state.live.trains;
+    trainsAt = state.live.at;
+    trainsStale = false;
+  }
+  const trainsAtMs = trainsAt ? Date.parse(trainsAt) : NaN;
+  const trainsOld = !isNaN(trainsAtMs) && Date.now() - trainsAtMs > 20 * 60000 && isNaN(fixedAt);
+  const delays = trainsOld ? {} : trains;
+  const hasTrains = Object.keys(delays).length > 0;
+  const updatedMs = snap.updatedAt ? Date.parse(snap.updatedAt) : NaN;
+  const stale = !isNaN(updatedMs) && Date.now() - updatedMs > 15 * 60000 && isNaN(fixedAt);
+  const isSevere = (s) => s.indexOf("見合わせ") >= 0 || s.indexOf("運休") >= 0;
+  const ownLine = meta.line === "拝島線" ? "西武拝島線" : "西武新宿線";
+  const lines = snap.lines || [];
+  const affected = (de) =>
+    lines.filter(
+      (l) =>
+        l.status !== "平常運転" &&
+        (l.line === ownLine || (meta.line === "新宿線" && de === "拝" && l.line === "西武拝島線") || (meta.line === "拝島線" && de === "宿" && l.line === "西武新宿線")),
+    );
+  const msgText = snap.updatedAt
+    ? lines
+        .filter((l) => l.line === ownLine || l.status !== "平常運転")
+        .map((l) => l.line + " " + l.status + (l.status !== "平常運転" && l.detail ? "：" + l.detail : ""))
+        .join("　　")
+    : "電車は時刻表の予定時刻で表示しています";
+  const marquee = msgText.length > 18;
+  const noteOf = (r) => {
+    if (r.id !== "" && !r.next && delays[trainKey(r.id)] !== undefined) {
+      const d = delays[trainKey(r.id)];
+      return d >= 1 ? "約" + d + "分遅れ" : "";
+    }
+    const aff = affected(r.de);
+    if (aff.length === 0) return "";
+    if (aff.some((l) => isSevere(l.status))) return aff[0].status;
+    const md = aff.reduce((a, l) => Math.max(a, l.delayMin), 0);
+    return md > 0 ? "約" + md + "分遅れ" : aff[0].status;
+  };
+  const trainsLine = trainsAt
+    ? "遅延データ " + trainsAt.slice(11, 16) + (trainsStale ? "（取得できなかったため前回のデータ）" : "") + (trainsOld ? " ・ 古いため列車ごとの遅れは表示していません" : "")
+    : snap.updatedAt && !hasTrains
+      ? "列車ごとの遅延データは取得できていません（路線全体の運行情報で表示）"
+      : "";
+
+  const platOf = (dm, ty, pl) => (pl ? pl : dm.byType && dm.byType[ty] ? dm.byType[ty] : dm.plat || "");
+
+  // ヘッダ（駅名・時計）
+  const dt = new Date(local);
+  $("stname").textContent = meta.name + (meta.num ? "（" + meta.num + "）" : "（" + meta.line + "）");
+  $("clock").textContent =
+    dt.getUTCFullYear() + "年" + (dt.getUTCMonth() + 1) + "月" + dt.getUTCDate() + "日（" + DOW[dt.getUTCDay()] + "） " + p2(dt.getUTCHours()) + ":" + p2(dt.getUTCMinutes()) + ":" + p2(dt.getUTCSeconds()) + " JST";
+  const lateNight = dt.getUTCHours() < 4;
+  const diaText =
+    (kToday === "wd" ? "平日ダイヤ" : "土休日ダイヤ") +
+    (mode === "auto" && holiday ? "（" + holiday + "）" : "") +
+    (mode !== "auto" ? "（手動切替）" : "") +
+    (mode === "auto" && lateNight ? "（前日ダイヤの深夜列車）" : "");
+
+  const panels = [];
+  if (meta.u) panels.push({ key: "u", dm: meta.u });
+  if (meta.d) panels.push({ key: "d", dm: meta.d });
+
+  const html = panels
+    .map((pn) => {
+      const rows = upcoming(si, pn.key, kToday, kTomorrow, dToday, dTomorrow, nowSec, LOOK.rows, delays);
+      const first = rows.length > 0 ? rows[0] : null;
+      const plate = first ? platOf(pn.dm, first.ty, first.pl) : pn.dm.plat || "";
+      const hasBT = !!pn.dm.byType;
+      const anyAff = rows.some((r) => noteOf(r) !== "");
+      const cols = "auto 1fr auto" + (hasBT ? " auto" : "") + (anyAff ? " auto" : "");
+      const en = toEn(pn.dm.label);
+      const rowHtml = rows
+        .map((r) => {
+          const note = noteOf(r);
+          return (
+            '<div class="row" style="grid-template-columns:' + cols + '">' +
+            '<span class="t nw">' + esc(TYPES[r.ty].label) + "</span>" +
+            '<span class="t nw">' + esc(DESTS[r.de] || r.de) + "</span>" +
+            '<span class="t">' + (r.next ? "翌" : "") + fmtT(r.t) + "</span>" +
+            (hasBT ? '<span class="t">' + esc(platOf(pn.dm, r.ty, r.pl)) + "</span>" : "") +
+            (anyAff ? '<span class="t sm nw">' + esc(note) + "</span>" : "") +
+            "</div>"
+          );
+        })
+        .join("");
+      const dur = Math.max(12, Math.round(msgText.length * 0.7));
+      return (
+        '<div class="board"><div class="head">' +
+        (en ? '<div class="en">' + esc(en) + "</div>" : "") +
+        '<div class="dir">' + esc(pn.dm.label) + "</div>" +
+        (plate ? '<div class="plate">' + esc(plate) + "</div>" : "") +
+        '</div><div class="led"><div class="row hd" style="grid-template-columns:' + cols + '">' +
+        '<span class="lbl">種別</span><span class="lbl">行先</span><span class="lbl">時分</span>' +
+        (hasBT ? '<span class="lbl">番線</span>' : "") + (anyAff ? '<span class="lbl">遅れ</span>' : "") +
+        "</div>" + rowHtml +
+        '<div class="marq"><span class="t sm" style="' + (marquee ? "white-space:nowrap;animation:seibuScroll " + dur + 's linear infinite' : "white-space:normal") + '">' + esc(msgText) + "</span></div>" +
+        "</div></div>"
+      );
+    })
+    .join("");
+  if (force || html !== lastPanels) { $("panels").innerHTML = html; lastPanels = html; }
+
+  const notes =
+    "<span>" + esc(diaText + " ・ 発車時刻は時刻表の予定時刻") + "</span>" +
+    (extraDay ? "<span>" + esc("本日（金曜）の深夜は臨時列車を含みます：拝島ライナー91号 西武新宿 23:11発、準急 新所沢ゆき 西武新宿 0:08発（西武鉄道 2026-12-01 発表。表示時刻のうち主要駅以外は推定）") + "</span>" : "") +
+    (trainsLine ? "<span>" + esc(trainsLine) + "</span>" : "") +
+    (snap.updatedAt ? "<span>" + esc("運行情報 更新 " + snap.updatedAt.slice(11, 16) + "（Yahoo!路線情報）" + (stale ? " ・ 情報が古い可能性があります" : "")) + "</span>" : "");
+  if (force || notes !== lastNotes) { $("notes").innerHTML = notes; lastNotes = notes; }
+}
+
+// ---------- 初期化 ----------
+const sel = $("station");
+sel.innerHTML = META.map((m) => '<option value="' + esc(m.name) + '">' + esc(m.name + "（" + (m.num ? m.num : m.line) + "）") + "</option>").join("");
+sel.value = state.station;
+sel.addEventListener("change", () => { state.station = sel.value; render(true); });
+$("mode").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  state.mode = b.dataset.v;
+  for (const x of $("mode").children) x.classList.toggle("on", x === b);
+  render(true);
+});
+$("refresh").addEventListener("click", refreshAll);
+
+render(true);
+setInterval(() => render(false), 1000);
+refreshAll();
+setInterval(loadStatus, 60 * 1000);   // status.json（GitHub Actions が約5分ごとに更新）を毎分読み直す
+setInterval(loadLive, 5 * 60 * 1000); // ブラウザから /tid を直接取得（5分ごと）

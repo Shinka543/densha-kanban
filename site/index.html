@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電車看板</title>
+<meta name="description" content="西武新宿線・拝島線の駅の発車標（時刻表＋列車ごとの遅れ）">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page">
+  <h1>電車看板</h1>
+  <p class="summary">西武新宿線・拝島線の駅を選ぶと、日本時間（JST）の今この瞬間に発車標が出す次の電車を表示します。時刻は時刻表の予定時刻、遅れは列車ごとの遅延データと運行情報から表示します。</p>
+
+  <section>
+    <h2>發車標</h2>
+    <div class="controls">
+      <label class="field"><span>車站</span><select id="station"></select></label>
+      <div class="seg" id="mode" role="group" aria-label="ダイヤ">
+        <button data-v="auto" class="on">自動</button><button data-v="wd">平日</button><button data-v="we">土休日</button>
+      </div>
+      <button id="refresh" class="quiet" type="button">↻ 更新</button>
+    </div>
+    <div class="stline"><span id="stname" class="stname"></span><span id="clock" class="clock"></span></div>
+    <div id="panels" class="panels" lang="ja"></div>
+    <div id="notes" class="notes"></div>
+  </section>
+
+  <section>
+    <h2>資料と注意</h2>
+    <div class="callout"><b>發車時刻是時刻表的預定時間</b>
+      <div>畫面上的時間是依西武鐵道官方時刻表（2025年3月15日改正的定期電車）加上日本現在時間算出來的；另外 12/11、12/18、12/25 三個星期五深夜加開的兩班臨時車（拝島ライナー91号、準急新所沢行）也已加入，西武只公布主要車站的時間，其他車站是依一般準急／拝島ライナー的行駛時間推算。延誤、停駛資訊取自 Yahoo!路線情報，約每 5 分鐘更新，各列車的延誤分鐘數取自 Mini Tokyo 3D 公開的列車延誤資料（依車次比對，延誤 1 分鐘以上才標記）。若延誤資料暫時抓不到，會沿用 15 分鐘內的上一筆並標註資料時間。臨時列車沒有車次資料，所以不會顯示個別延誤。實際狀況以下方官方運行情報為準。</div>
+    </div>
+    <ul class="links">
+      <li><a href="https://www.seiburailway.jp/railway/railwayinfo/" target="_blank" rel="noopener">西武鉄道 運行情報（遅延・運休）<small>seiburailway.jp</small></a></li>
+      <li><a href="https://seibu.ekitan.com/norikae/timetable" target="_blank" rel="noopener">駅の時刻表（このページのデータ元）<small>seibu.ekitan.com</small></a></li>
+      <li><a href="https://transit.yahoo.co.jp/diainfo/86/0" target="_blank" rel="noopener">西武新宿線の運行情報（このページの遅延データ元）<small>transit.yahoo.co.jp</small></a></li>
+      <li><a href="https://github.com/nagix/mini-tokyo-3d" target="_blank" rel="noopener">Mini Tokyo 3D（列車ごとの遅延・列車番号、MIT）<small>github.com</small></a></li>
+    </ul>
+    <p>平日／土休日ダイヤは日本の祝日（2026〜2027年）を内蔵して自動切替します。年末年始などの特別ダイヤは反映していません。のりば番号は各駅のWikipediaの駅構造欄（出典は西武鉄道の駅構内図）にもとづきます。東村山は新宿線下りが高架の4番（特急小江戸は5番）、上りが6番を表示しています。小川・拝島は拝島線のホームです。</p>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
