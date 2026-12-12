@@ -158,7 +158,7 @@ function render(force) {
       const plate = first ? platOf(pn.dm, first.ty, first.pl) : pn.dm.plat || "";
       const hasBT = !!pn.dm.byType;
       // 遅れ欄は常に固定幅で表示。番線欄は番線表示のある駅だけ、時分の左側に置く（時分の位置を看板ごとに変えない）
-      const cols = hasBT ? "minmax(max-content,1.25fr) minmax(max-content,1.2fr) minmax(max-content,.6fr) minmax(max-content,.9fr) minmax(max-content,1.15fr)" : "minmax(max-content,.85fr) minmax(max-content,1.35fr) minmax(max-content,.9fr) minmax(max-content,1.15fr)";
+      const cols = hasBT ? "minmax(max-content,1.25fr) minmax(max-content,1.2fr) minmax(max-content,.6fr) minmax(max-content,.9fr) minmax(max-content,1.15fr)" : "minmax(max-content,.55fr) minmax(max-content,1.35fr) minmax(max-content,.9fr) minmax(max-content,1.15fr)";
       // 方面名は「・」の区切りでだけ折り返す（駅名の途中で切らない）
       const dirHtml = String(pn.dm.label).split("・").map((p, i, a) => '<span class="dir-part">' + esc(p) + (i < a.length - 1 ? "・" : "") + "</span>").join("");
       const en = toEn(pn.dm.label);
