@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#0d0e10;--fg:#e8e9ea;--sub:#9aa0a6;--line:#2a2d31;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK JP",monospace}
+:root{--delayCol:5.6em;color-scheme:dark;--bg:#0d0e10;--fg:#e8e9ea;--sub:#9aa0a6;--line:#2a2d31;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK JP",monospace}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans CJK JP","Noto Sans TC",sans-serif;line-height:1.6}
@@ -56,7 +56,21 @@ p{font-size:14px}
   .dir{font-size:18px}
   .plate{font-size:28px}
   .led{padding:8px 10px 10px}
-  .ledgrid{gap:0 .55em}
+  .ledgrid{gap:0 .5em}
   .t{font-size:18px}
   .t.sm{font-size:13px}
+  .lbl{white-space:nowrap}
 }
+/* さらに狭い画面（スマホ縦）：遅れ欄が常に入るよう文字を少し小さく */
+@media (max-width:420px){
+  .led{padding:8px 8px 10px}
+  .ledgrid{gap:0 .4em}
+  .t{font-size:16px}
+  .t.sm{font-size:12px}
+}
+@media (max-width:350px){
+  .t{font-size:15px}
+  .ledgrid{gap:0 .3em}
+}
+/* 遅れ欄：常に表示し、固定幅にする */
+.dcol{min-width:0}

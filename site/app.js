@@ -157,8 +157,8 @@ function render(force) {
       const first = rows.length > 0 ? rows[0] : null;
       const plate = first ? platOf(pn.dm, first.ty, first.pl) : pn.dm.plat || "";
       const hasBT = !!pn.dm.byType;
-      const anyAff = rows.some((r) => noteOf(r) !== "");
-      const cols = "auto 1fr auto" + (hasBT ? " auto" : "") + (anyAff ? " auto" : "");
+      // 遅れ欄は常に固定幅で表示。番線欄は番線表示のある駅だけ、時分の左側に置く（時分の位置を看板ごとに変えない）
+      const cols = "auto 1fr" + (hasBT ? " auto" : "") + " auto var(--delayCol)";
       // 方面名は「・」の区切りでだけ折り返す（駅名の途中で切らない）
       const dirHtml = String(pn.dm.label).split("・").map((p, i, a) => '<span class="dir-part">' + esc(p) + (i < a.length - 1 ? "・" : "") + "</span>").join("");
       const en = toEn(pn.dm.label);
@@ -169,9 +169,9 @@ function render(force) {
             '<div class="row" style="display:contents">' +
             '<span class="t nw">' + esc(TYPES[r.ty].label) + "</span>" +
             '<span class="t nw">' + esc(DESTS[r.de] || r.de) + "</span>" +
+            (hasBT ? '<span class="t nw ar">' + esc(platOf(pn.dm, r.ty, r.pl)) + "</span>" : "") +
             '<span class="t nw ar">' + (r.next ? "翌" : "") + fmtT(r.t) + "</span>" +
-            (hasBT ? '<span class="t">' + esc(platOf(pn.dm, r.ty, r.pl)) + "</span>" : "") +
-            (anyAff ? '<span class="t sm nw ar">' + esc(note) + "</span>" : "") +
+            '<span class="t sm nw ar dcol">' + esc(note) + "</span>" +
             "</div>"
           );
         })
@@ -184,8 +184,8 @@ function render(force) {
         (plate ? '<div class="plate">' + esc(plate) + "</div>" : "") +
         '</div><div class="led"><div class="ledgrid" style="grid-template-columns:' + cols + '">' +
         '<div class="row hd" style="display:contents">' +
-        '<span class="lbl">種別</span><span class="lbl">行先</span><span class="lbl ar">時分</span>' +
-        (hasBT ? '<span class="lbl">番線</span>' : "") + (anyAff ? '<span class="lbl ar">遅れ</span>' : "") +
+        '<span class="lbl">種別</span><span class="lbl">行先</span>' + (hasBT ? '<span class="lbl ar">番線</span>' : "") + '<span class="lbl ar">時分</span>' +
+        '<span class="lbl ar">遅れ</span>' +
         "</div>" + rowHtml + "</div>" +
         '<div class="marq"><span class="t sm" style="' + (marquee ? "white-space:nowrap;animation:seibuScroll " + dur + 's linear infinite' : "white-space:normal") + '">' + esc(msgText) + "</span></div>" +
         "</div></div>"
