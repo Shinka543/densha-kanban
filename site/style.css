@@ -41,3 +41,22 @@ button.quiet:disabled{opacity:.5}
 .links a{display:block;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#15171a}
 .links small{display:block;color:var(--sub)}
 p{font-size:14px}
+
+/* 時分・遅れの列：看板全体で1つのグリッドを共有し、遅れの有無にかかわらず時分を縦に揃える */
+.ledgrid{display:grid;gap:0 .9em;align-items:baseline}
+.ledgrid .row>span{padding:3px 0}
+.ledgrid .row.hd>span{padding:0 0 2px}
+.ar{text-align:right}
+/* 方面名は「・」の区切りでだけ折り返す */
+.dir-part{display:inline-block;white-space:nowrap;max-width:100%}
+/* スマホ幅：収まらない場合は少し文字を小さくする */
+@media (max-width:480px){
+  .page{padding:12px}
+  .head{gap:4px 10px;padding:8px 10px}
+  .dir{font-size:18px}
+  .plate{font-size:28px}
+  .led{padding:8px 10px 10px}
+  .ledgrid{gap:0 .55em}
+  .t{font-size:18px}
+  .t.sm{font-size:13px}
+}

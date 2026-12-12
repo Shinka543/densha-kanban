@@ -159,17 +159,19 @@ function render(force) {
       const hasBT = !!pn.dm.byType;
       const anyAff = rows.some((r) => noteOf(r) !== "");
       const cols = "auto 1fr auto" + (hasBT ? " auto" : "") + (anyAff ? " auto" : "");
+      // 方面名は「・」の区切りでだけ折り返す（駅名の途中で切らない）
+      const dirHtml = String(pn.dm.label).split("・").map((p, i, a) => '<span class="dir-part">' + esc(p) + (i < a.length - 1 ? "・" : "") + "</span>").join("");
       const en = toEn(pn.dm.label);
       const rowHtml = rows
         .map((r) => {
           const note = noteOf(r);
           return (
-            '<div class="row" style="grid-template-columns:' + cols + '">' +
+            '<div class="row" style="display:contents">' +
             '<span class="t nw">' + esc(TYPES[r.ty].label) + "</span>" +
             '<span class="t nw">' + esc(DESTS[r.de] || r.de) + "</span>" +
-            '<span class="t">' + (r.next ? "翌" : "") + fmtT(r.t) + "</span>" +
+            '<span class="t nw ar">' + (r.next ? "翌" : "") + fmtT(r.t) + "</span>" +
             (hasBT ? '<span class="t">' + esc(platOf(pn.dm, r.ty, r.pl)) + "</span>" : "") +
-            (anyAff ? '<span class="t sm nw">' + esc(note) + "</span>" : "") +
+            (anyAff ? '<span class="t sm nw ar">' + esc(note) + "</span>" : "") +
             "</div>"
           );
         })
@@ -178,12 +180,13 @@ function render(force) {
       return (
         '<div class="board"><div class="head">' +
         (en ? '<div class="en">' + esc(en) + "</div>" : "") +
-        '<div class="dir">' + esc(pn.dm.label) + "</div>" +
+        '<div class="dir">' + dirHtml + "</div>" +
         (plate ? '<div class="plate">' + esc(plate) + "</div>" : "") +
-        '</div><div class="led"><div class="row hd" style="grid-template-columns:' + cols + '">' +
-        '<span class="lbl">種別</span><span class="lbl">行先</span><span class="lbl">時分</span>' +
-        (hasBT ? '<span class="lbl">番線</span>' : "") + (anyAff ? '<span class="lbl">遅れ</span>' : "") +
-        "</div>" + rowHtml +
+        '</div><div class="led"><div class="ledgrid" style="grid-template-columns:' + cols + '">' +
+        '<div class="row hd" style="display:contents">' +
+        '<span class="lbl">種別</span><span class="lbl">行先</span><span class="lbl ar">時分</span>' +
+        (hasBT ? '<span class="lbl">番線</span>' : "") + (anyAff ? '<span class="lbl ar">遅れ</span>' : "") +
+        "</div>" + rowHtml + "</div>" +
         '<div class="marq"><span class="t sm" style="' + (marquee ? "white-space:nowrap;animation:seibuScroll " + dur + 's linear infinite' : "white-space:normal") + '">' + esc(msgText) + "</span></div>" +
         "</div></div>"
       );
