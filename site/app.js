@@ -3,6 +3,8 @@
 import { LOOK, TYPES, DESTS, HOLIDAYS, META, EXTRA_DATES, JST, DOW, p2, dateKey, kindOf, fmtT, trainKey, upcoming, toEn } from "./logic.js";
 
 const TID_URL = "https://mini-tokyo.appspot.com/tid";
+const INFO_URL = "https://mini-tokyo.appspot.com/traininfo"; // 路線の運行情報（Mini Tokyo 3D、CORS 全許可）
+const INFO_LINES = [["西武新宿線", "Seibu.Shinjuku"], ["西武拝島線", "Seibu.Haijima"]];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -17,6 +19,7 @@ const state = {
   mode: "auto",
   snap: { updatedAt: "", lines: [], trains: {} }, // status.json
   live: null, // ブラウザが直接取った /tid { trains, at }
+  info: null, // ブラウザが直接取った /traininfo を status.json の lines 形式にしたもの { lines, at }
   refreshing: false,
 };
 if (!META.some((m) => m.name === state.station)) state.station = "下井草";
@@ -56,10 +59,50 @@ async function loadLive() {
     console.warn("tid:", e);
   }
 }
+// /traininfo の1路線分を status.json の lines の形 { line, status, detail, delayMin } に変換する。
+// 該当エントリがなければ平常運転。運転見合わせ・運休は status に「見合わせ」「運休」が含まれるようにして isSevere で拾えるようにする。
+const jaOf = (v) => (v && typeof v === "object" ? v.ja || "" : typeof v === "string" ? v : "");
+function infoLine(name, rw, data) {
+  const es = data.filter((x) => x && x.railway === rw);
+  if (!es.length) return { line: name, status: "平常運転", detail: "", delayMin: 0 };
+  const rank = (x) => {
+    const all = jaOf(x.status) + jaOf(x.text);
+    if (x.suspended || /見合わせ/.test(all) || (x.ranges || []).some((r) => r && r.kind === "suspended")) return 3;
+    if (/運休/.test(all)) return 2;
+    return 1;
+  };
+  const e = es.slice().sort((a, b) => rank(b) - rank(a))[0];
+  const detail = es.map((x) => jaOf(x.text)).filter(Boolean).join(" ");
+  const r = rank(e);
+  let status = jaOf(e.status) || "運行情報";
+  if (r === 3 && status.indexOf("見合わせ") < 0) status = "運転見合わせ";
+  else if (r === 2 && status.indexOf("運休") < 0 && status.indexOf("見合わせ") < 0) status = "運休";
+  else if (status === "平常運転") status = "運行情報";
+  const d = /(\d+)\s*分/.exec(detail);
+  return { line: name, status, detail, delayMin: d ? parseInt(d[1], 10) : 0 };
+}
+async function loadInfo() {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (attempt) await new Promise((r) => setTimeout(r, 1500));
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 15000);
+      const r = await fetch(INFO_URL, { signal: ctl.signal });
+      clearTimeout(to);
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.json();
+      if (!Array.isArray(data)) throw new Error("unexpected json");
+      state.info = { lines: INFO_LINES.map(([name, rw]) => infoLine(name, rw, data)), at: jstIso(Date.now()) };
+      return;
+    } catch (e) {
+      console.warn("traininfo:", e);
+    }
+  }
+}
 async function refreshAll() {
   state.refreshing = true;
   $("refresh").disabled = true;
-  await Promise.all([loadStatus(), loadLive()]);
+  await Promise.all([loadStatus(), loadLive(), loadInfo()]);
   state.refreshing = false;
   $("refresh").disabled = false;
   render(true);
@@ -98,6 +141,12 @@ function render(force) {
   const trainsOld = !isNaN(trainsAtMs) && Date.now() - trainsAtMs > 20 * 60000 && isNaN(fixedAt);
   const delays = trainsOld ? {} : trains;
   const hasTrains = Object.keys(delays).length > 0;
+  // 路線の運行情報：ブラウザで直接取得した /traininfo と status.json（Yahoo!路線情報、GitHub Actions 経由）のうち新しい方
+  let infoSrc = "yahoo";
+  if (state.info && (!snap.updatedAt || !state.snap.lines.length || Date.parse(state.info.at) >= Date.parse(snap.updatedAt))) {
+    snap = { ...snap, lines: state.info.lines, updatedAt: state.info.at };
+    infoSrc = "live";
+  }
   const updatedMs = snap.updatedAt ? Date.parse(snap.updatedAt) : NaN;
   const stale = !isNaN(updatedMs) && Date.now() - updatedMs > 15 * 60000 && isNaN(fixedAt);
   const isSevere = (s) => s.indexOf("見合わせ") >= 0 || s.indexOf("運休") >= 0;
@@ -204,7 +253,7 @@ function render(force) {
     "<span>" + esc(diaText + " ・ 発車時刻は時刻表の予定時刻") + "</span>" +
     (extraDay ? "<span>" + esc("本日（金曜）の深夜は臨時列車を含みます：拝島ライナー91号 西武新宿 23:11発、準急 新所沢ゆき 西武新宿 0:08発（西武鉄道 2026-12-01 発表。表示時刻のうち主要駅以外は推定）") + "</span>" : "") +
     (trainsLine ? "<span>" + esc(trainsLine) + "</span>" : "") +
-    (snap.updatedAt ? "<span>" + esc("運行情報 更新 " + snap.updatedAt.slice(11, 16) + "（Yahoo!路線情報）" + (stale ? " ・ 情報が古い可能性があります" : "")) + "</span>" : "");
+    (snap.updatedAt ? "<span>" + esc("運行情報 更新 " + snap.updatedAt.slice(11, 16) + "（" + (infoSrc === "live" ? "Mini Tokyo 3D" : "Yahoo!路線情報") + "）" + (stale ? " ・ 情報が古い可能性があります" : "")) + "</span>" : "");
   if (force || notes !== lastNotes) { $("notes").innerHTML = notes; lastNotes = notes; }
 }
 
@@ -238,3 +287,4 @@ setInterval(() => render(false), 1000);
 refreshAll();
 setInterval(loadStatus, 60 * 1000);   // status.json（GitHub Actions が約5分ごとに更新）を毎分読み直す
 setInterval(loadLive, 60 * 1000);     // ブラウザから /tid を直接取得（1分ごと）
+setInterval(loadInfo, 60 * 1000);     // ブラウザから /traininfo（路線の運行情報）を直接取得（1分ごと）
