@@ -176,7 +176,13 @@ function render(force) {
           );
         })
         .join("");
-      const dur = Math.max(12, Math.round(msgText.length * 0.7));
+      // 公式の運行情報が平常運転でも、先発列車に遅れがあればテロップで知らせる
+      let bmsg = msgText;
+      if (snap.updatedAt && first && !lines.some((l) => l.status !== "平常運転") && first.id !== "" && !first.next && delays[trainKey(first.id)] >= 1) {
+        bmsg = ownLine + "　先発の" + (DESTS[first.de] || first.de) + "ゆきは約" + delays[trainKey(first.id)] + "分遅れています";
+      }
+      const bmarq = bmsg.length > 18;
+      const dur = Math.max(12, Math.round(bmsg.length * 0.7));
       return (
         '<div class="board"><div class="head">' +
         '<div class="en"><b>' + (pn.key === "u" ? "上り" : "下り") + "</b>" + esc(en) + "</div>" +
@@ -187,7 +193,7 @@ function render(force) {
         '<span class="lbl">種別</span><span class="lbl">行先</span>' + (hasBT ? '<span class="lbl">番線</span>' : "") + '<span class="lbl' + (hasBT ? "" : " tcol") + '">時分</span>' +
         '<span class="lbl">お知らせ</span>' +
         "</div>" + rowHtml + "</div>" +
-        '<div class="marq"><span class="t sm" style="' + (marquee ? "white-space:nowrap;animation:seibuScroll " + dur + 's linear infinite' : "white-space:normal") + '">' + esc(msgText) + "</span></div>" +
+        '<div class="marq"><span class="t sm" style="' + (bmarq ? "white-space:nowrap;animation:seibuScroll " + dur + 's linear infinite' : "white-space:normal") + '">' + esc(bmsg) + "</span></div>" +
         "</div></div>"
       );
     })
