@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,9 +13,9 @@
   <p class="summary">西武新宿線・拝島線の駅を選ぶと、日本時間（JST）の今この瞬間に発車標が出す次の電車を表示します。時刻は時刻表の予定時刻、「お知らせ」は列車ごとの遅延データと運行情報から表示します。</p>
 
   <section>
-    <h2>發車標</h2>
+    <h2>発車標</h2>
     <div class="controls">
-      <label class="field"><span>車站</span><select id="station"></select></label>
+      <label class="field"><span>駅</span><select id="station"></select></label>
       <div class="seg" id="mode" role="group" aria-label="ダイヤ">
         <button data-v="auto" class="on">自動</button><button data-v="wd">平日</button><button data-v="we">土休日</button>
       </div>
@@ -28,8 +28,8 @@
 
   <section>
     <h2>資料と注意</h2>
-    <div class="callout"><b>發車時刻是時刻表的預定時間</b>
-      <div>畫面上的時間是依西武鐵道官方時刻表（2025年3月15日改正的定期電車）加上日本現在時間算出來的；另外 12/11、12/18、12/25 三個星期五深夜加開的兩班臨時車（拝島ライナー91号、準急新所沢行）也已加入，西武只公布主要車站的時間，其他車站是依一般準急／拝島ライナー的行駛時間推算。延誤、停駛資訊取自 Yahoo!路線情報，約每 5 分鐘更新，各列車的延誤分鐘數取自 Mini Tokyo 3D 公開的列車延誤資料（依車次比對，延誤 1 分鐘以上才標記）。若延誤資料暫時抓不到，會沿用 15 分鐘內的上一筆並標註資料時間。臨時列車沒有車次資料，所以不會顯示個別延誤。實際狀況以下方官方運行情報為準。</div>
+    <div class="callout"><b>発車時刻は時刻表の予定時刻です</b>
+      <div>表示時刻は西武鉄道の公式時刻表（2025年3月15日改正の定期列車）と日本時間の現在時刻から算出しています。12/11・12/18・12/25 の金曜深夜に増発される臨時列車2本（拝島ライナー91号・準急 新所沢ゆき）にも対応していますが、西武鉄道が公表しているのは主要駅の発車時刻のみのため、途中駅は通常の準急／拝島ライナーの所要時間から推定しています。遅延・運休の運行情報は Yahoo!路線情報から約5分ごとに取得し、列車ごとの遅延分数は Mini Tokyo 3D が公開しているリアルタイムデータ（列車番号で照合し、1分以上の遅れを表示）を使用しています。遅延データを一時的に取得できない場合は、15分以内の前回データを取得時刻つきで表示します。臨時列車は列車番号データがないため、個別の遅延は表示されません。実際の運行状況は下記の公式運行情報をご確認ください。</div>
     </div>
     <ul class="links">
       <li><a href="https://www.seiburailway.jp/railway/railwayinfo/" target="_blank" rel="noopener">西武鉄道 運行情報（遅延・運休）<small>seiburailway.jp</small></a></li>
