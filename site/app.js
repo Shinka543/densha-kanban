@@ -170,7 +170,7 @@ function render(force) {
             '<span class="t nw">' + esc(TYPES[r.ty].label) + "</span>" +
             '<span class="t nw">' + esc(DESTS[r.de] || r.de) + "</span>" +
             (hasBT ? '<span class="t nw">' + esc(platOf(pn.dm, r.ty, r.pl)) + "</span>" : "") +
-            '<span class="t nw">' + (r.next ? "翌" : "") + fmtT(r.t) + "</span>" +
+            '<span class="t nw' + (hasBT ? "" : " tcol") + '">' + (r.next ? "翌" : "") + fmtT(r.t) + "</span>" +
             '<span class="t sm nw dcol">' + esc(note) + "</span>" +
             "</div>"
           );
@@ -184,8 +184,8 @@ function render(force) {
         (plate ? '<div class="plate">' + esc(plate) + "</div>" : "") +
         '</div><div class="led"><div class="ledgrid" style="grid-template-columns:' + cols + '">' +
         '<div class="row hd" style="display:contents">' +
-        '<span class="lbl">種別</span><span class="lbl">行先</span>' + (hasBT ? '<span class="lbl">番線</span>' : "") + '<span class="lbl">時分</span>' +
-        '<span class="lbl">遅れ</span>' +
+        '<span class="lbl">種別</span><span class="lbl">行先</span>' + (hasBT ? '<span class="lbl">番線</span>' : "") + '<span class="lbl' + (hasBT ? "" : " tcol") + '">時分</span>' +
+        '<span class="lbl">お知らせ</span>' +
         "</div>" + rowHtml + "</div>" +
         '<div class="marq"><span class="t sm" style="' + (marquee ? "white-space:nowrap;animation:seibuScroll " + dur + 's linear infinite' : "white-space:normal") + '">' + esc(msgText) + "</span></div>" +
         "</div></div>"
@@ -205,8 +205,19 @@ function render(force) {
 // ---------- 初期化 ----------
 const sel = $("station");
 sel.innerHTML = META.map((m) => '<option value="' + esc(m.name) + '">' + esc(m.name + "（" + (m.num ? m.num : m.line) + "）") + "</option>").join("");
+function saveStation(name) {
+  try { localStorage.setItem("dk-seibu-st", name); } catch (e) {}
+  try { document.cookie = "dk_seibu_st=" + encodeURIComponent(name) + ";max-age=31536000;path=/;SameSite=Lax"; } catch (e) {}
+}
+function loadSavedStation() {
+  try { const v = localStorage.getItem("dk-seibu-st"); if (v) return v; } catch (e) {}
+  try { const m = document.cookie.match(/(?:^|;\s*)dk_seibu_st=([^;]+)/); if (m) return decodeURIComponent(m[1]); } catch (e) {}
+  return null;
+}
+const savedSt = loadSavedStation();
+if (savedSt && META.some((m) => m.name === savedSt)) state.station = savedSt;
 sel.value = state.station;
-sel.addEventListener("change", () => { state.station = sel.value; render(true); });
+sel.addEventListener("change", () => { state.station = sel.value; saveStation(state.station); render(true); });
 $("mode").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -220,4 +231,4 @@ render(true);
 setInterval(() => render(false), 1000);
 refreshAll();
 setInterval(loadStatus, 60 * 1000);   // status.json（GitHub Actions が約5分ごとに更新）を毎分読み直す
-setInterval(loadLive, 5 * 60 * 1000); // ブラウザから /tid を直接取得（5分ごと）
+setInterval(loadLive, 60 * 1000);     // ブラウザから /tid を直接取得（1分ごと）

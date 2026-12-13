@@ -75,3 +75,6 @@ p{font-size:14px}
 }
 /* 遅れ欄：常に表示し、固定幅にする */
 .dcol{min-width:0}
+
+/* 時分欄を右へ15px寄せる（4列ボード） */
+.tcol{padding-left:15px}
