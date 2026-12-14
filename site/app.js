@@ -292,7 +292,7 @@ $("mode").addEventListener("click", (e) => {
 $("refresh").addEventListener("click", refreshAll);
 
 // ---------- 入力履歴（最大8件・新しい順・localStorage "dsk-hist"） ----------
-const HKEY = "dsk-hist", HMAX = 8;
+const HKEY = "dsk-hist", HMAX = 6;
 const COLOR = { "新宿線": "#0099CC", "拝島線": "#0099CC" }; // 西武の新宿線・拝島線のラインカラー
 const metaOf = (name) => META.find((m) => m.name === name);
 function histLoad() {
