@@ -312,11 +312,19 @@ function histBarRender() {
   if (!items.length) { const li = document.createElement("li"); li.className = "empty-h"; li.textContent = "まだ履歴がありません"; ul.appendChild(li); return; }
   for (const m of items) {
     const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), s = document.createElement("span");
-    b.type = "button"; b.style.setProperty("--lc", COLOR[m.line] || "#888"); b.title = lineText(m) + " " + m.name;
+    const w = document.createElement("div"), x = document.createElement("button");
+    w.className = "histdel-chip" + (m.name === state.station ? " on" : ""); w.style.setProperty("--lc", COLOR[m.line] || "#888");
+    b.type = "button"; b.className = "histpick"; b.title = lineText(m) + " " + m.name;
     n.textContent = m.name; s.textContent = m.line + (m.num ? " " + m.num : "");
-    if (m.name === state.station) b.className = "on";
-    b.appendChild(n); b.appendChild(s); li.appendChild(b);
+    b.appendChild(n); b.appendChild(s);
     b.addEventListener("click", () => { closeMenus(); pickStation(m.name); });
+    x.type = "button"; x.className = "histdel"; x.textContent = "×"; x.setAttribute("aria-label", m.name + "を履歴から削除"); x.title = "削除";
+    x.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      try { localStorage.setItem(HKEY, JSON.stringify(histLoad().filter((nm) => nm !== m.name))); } catch (e) {}
+      histBarRender();
+    });
+    w.appendChild(b); w.appendChild(x); li.appendChild(w);
     ul.appendChild(li);
   }
 }

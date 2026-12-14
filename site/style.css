@@ -119,3 +119,13 @@ li.note.warn{color:#f3c969}
   .ddmenu li.note{font-size:11px;padding:4px 6px}
 }
 .mode-hint{margin:6px 0 0;font-size:12px;color:#666;line-height:1.5}
+
+/* --- 履歴の×削除ボタン（關東鐵路看板の常用駅の×と同じ配置・大きさ） --- */
+#histchips .histdel-chip{display:flex;align-items:stretch;border:1px solid #3b3f45;border-left:6px solid var(--lc,#888);background:#1a1c1f;border-radius:8px;overflow:hidden;max-width:100%}
+#histchips .histdel-chip.on{background:#1d2a3d;border-color:#4a90ff;border-left-color:var(--lc,#888)}
+#histchips .histdel-chip button{border:0;background:transparent;font-family:inherit;cursor:pointer;border-radius:0}
+#histchips .histpick{display:flex;flex-direction:column;align-items:flex-start;padding:2px 4px 2px 7px;line-height:1.25;text-align:left;min-width:0;max-width:100%;color:var(--fg)}
+#histchips .histpick b{font-size:14px;color:var(--fg);white-space:nowrap}
+#histchips .histpick span{font-size:10px;color:var(--sub);white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+#histchips .histdel{flex:none;padding:0 7px 0 4px;font-size:15px;line-height:1;color:var(--sub)}
+#histchips .histdel:hover{color:#ff8a80}
