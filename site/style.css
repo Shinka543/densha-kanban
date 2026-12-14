@@ -78,3 +78,43 @@ p{font-size:14px}
 
 /* 時分欄を右へ15px寄せる（4列ボード） */
 .tcol{padding-left:15px}
+
+/* 入力履歴バー・附近の駅（關東鐵路看板から移植、ダークテーマ版） */
+.sechead{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:24px 0 12px}
+.sechead h2{margin:0}
+.ddbtn{border:1px solid #3b3f45;background:#1a1c1f;border-radius:999px;padding:7px 12px;font-size:14px;font-family:inherit;cursor:pointer;color:var(--fg);white-space:nowrap}
+.ddbtn i{font-style:normal;font-size:11px;color:var(--sub)}
+.ddbtn[aria-expanded="true"]{background:#1d2a3d;border-color:#4a90ff}
+.ddmenu{position:absolute;z-index:20;right:0;top:calc(100% + 4px);width:min(340px,calc(100vw - 20px));max-height:60vh;overflow:auto;margin:0;padding:4px;list-style:none;background:#1a1c1f;border:1px solid #3b3f45;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.ddmenu[hidden]{display:none}
+.cand{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;line-height:1.3;list-style:none}
+.cand:hover,.cand.on{background:#262a30}
+.cand .sw{flex:none;align-self:stretch;width:8px;border-radius:3px;background:var(--lc,#888)}
+.cand .col{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.cand .ln{font-size:12px;color:var(--sub)}
+.cand .nm{font-size:17px;font-weight:700;color:var(--fg)}
+.cand .ln,.cand .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cand .dist{flex:none;font-weight:700;font-size:15px;color:#6aa8ff;font-variant-numeric:tabular-nums}
+li.note{display:block;cursor:default;font-size:13px;color:var(--sub);padding:6px 10px;list-style:none}
+li.note.err{color:#ff8a80}
+li.note.warn{color:#f3c969}
+.histbar{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;min-width:0}
+.hist-t{flex:none;font-size:12px;color:var(--sub);font-weight:600;padding-top:6px}
+#histchips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;min-width:0}
+#histchips li{flex:none;max-width:100%}
+#histchips button{display:flex;flex-direction:column;align-items:flex-start;border:1px solid #3b3f45;border-left:6px solid var(--lc,#888);background:#1a1c1f;color:var(--fg);border-radius:8px;padding:2px 9px 2px 7px;font-family:inherit;cursor:pointer;line-height:1.25;text-align:left;max-width:100%}
+#histchips button b{font-size:14px;color:var(--fg);white-space:nowrap}
+#histchips button span{font-size:10px;color:var(--sub);white-space:nowrap;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+#histchips button.on{background:#1d2a3d;border-color:#4a90ff;border-left-color:var(--lc,#888)}
+#histchips .empty-h{font-size:12px;color:#7a8088;padding:6px 0}
+/* スマホ：ドロップダウンは幅236px・小さめの文字（關東鐵路看板と同じ） */
+@media (max-width:480px){
+  .sechead{margin-top:18px}
+  .ddmenu{width:236px;padding:3px}
+  .cand{gap:6px;padding:5px 6px;line-height:1.25}
+  .cand .sw{width:5px}
+  .cand .ln{font-size:11px}
+  .cand .nm{font-size:13px}
+  .cand .dist{font-size:12px}
+  .ddmenu li.note{font-size:11px;padding:4px 6px}
+}

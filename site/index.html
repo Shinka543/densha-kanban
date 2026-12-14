@@ -13,7 +13,17 @@
   <p class="summary">西武新宿線・拝島線の駅を選ぶと、日本時間（JST）の今この瞬間に発車標が出す次の電車を表示します。時刻は時刻表の予定時刻、「お知らせ」は列車ごとの遅延データと運行情報から表示します。</p>
 
   <section>
-    <h2>発車標</h2>
+    <div class="sechead">
+      <h2>発車標</h2>
+      <div class="tools">
+        <button type="button" id="nearbtn" class="ddbtn" aria-haspopup="true" aria-expanded="false" aria-controls="nearmenu">📍 附近の駅 <i>▾</i></button>
+        <ul id="nearmenu" class="ddmenu" hidden></ul>
+      </div>
+    </div>
+    <div class="histbar" id="histbar" aria-label="入力履歴">
+      <span class="hist-t">入力履歴</span>
+      <ul id="histchips"></ul>
+    </div>
     <div class="controls">
       <label class="field"><span>駅</span><select id="station"></select></label>
       <div class="seg" id="mode" role="group" aria-label="ダイヤ">

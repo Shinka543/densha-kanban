@@ -272,7 +272,16 @@ function loadSavedStation() {
 const savedSt = loadSavedStation();
 if (savedSt && META.some((m) => m.name === savedSt)) state.station = savedSt;
 sel.value = state.station;
-sel.addEventListener("change", () => { state.station = sel.value; saveStation(state.station); render(true); });
+// 駅を切り替える共通処理（駅セレクト・附近の駅・入力履歴のどれから選んでも履歴に残す）
+function pickStation(name, fromSelect) {
+  if (!META.some((m) => m.name === name)) return;
+  state.station = name;
+  sel.value = name;
+  saveStation(name);
+  render(true);
+  histAdd(name);
+}
+sel.addEventListener("change", () => pickStation(sel.value, true));
 $("mode").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -281,6 +290,122 @@ $("mode").addEventListener("click", (e) => {
   render(true);
 });
 $("refresh").addEventListener("click", refreshAll);
+
+// ---------- 入力履歴（最大8件・新しい順・localStorage "dsk-hist"） ----------
+const HKEY = "dsk-hist", HMAX = 8;
+const COLOR = { "新宿線": "#0099CC", "拝島線": "#0099CC" }; // 西武の新宿線・拝島線のラインカラー
+const metaOf = (name) => META.find((m) => m.name === name);
+function histLoad() {
+  try { const v = JSON.parse(localStorage.getItem(HKEY) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch (e) { return []; }
+}
+function histAdd(name) {
+  const list = histLoad().filter((n) => n !== name);
+  list.unshift(name);
+  try { localStorage.setItem(HKEY, JSON.stringify(list.slice(0, HMAX))); } catch (e) {}
+  histBarRender();
+}
+function lineText(m) { return "西武" + m.line + (m.num ? " " + m.num : ""); }
+function histBarRender() {
+  const ul = $("histchips");
+  ul.innerHTML = "";
+  const items = histLoad().map(metaOf).filter(Boolean).slice(0, HMAX);
+  if (!items.length) { const li = document.createElement("li"); li.className = "empty-h"; li.textContent = "まだ履歴がありません"; ul.appendChild(li); return; }
+  for (const m of items) {
+    const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b"), s = document.createElement("span");
+    b.type = "button"; b.style.setProperty("--lc", COLOR[m.line] || "#888"); b.title = lineText(m) + " " + m.name;
+    n.textContent = m.name; s.textContent = m.line + (m.num ? " " + m.num : "");
+    if (m.name === state.station) b.className = "on";
+    b.appendChild(n); b.appendChild(s); li.appendChild(b);
+    b.addEventListener("click", () => { closeMenus(); pickStation(m.name); });
+    ul.appendChild(li);
+  }
+}
+histBarRender();
+
+// ---------- 附近の駅（直線距離 1km 以内の駅をすべて、近い順） ----------
+const NEAR_MAX = 1000;
+const MENUS = {};
+function closeMenus(except) {
+  for (const k of Object.keys(MENUS)) {
+    if (k === except) continue;
+    MENUS[k].menu.hidden = true; MENUS[k].btn.setAttribute("aria-expanded", "false");
+  }
+}
+function regMenu(key, btn, menu, onOpen) {
+  MENUS[key] = { btn, menu };
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const open = menu.hidden;
+    closeMenus(open ? key : null);
+    menu.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) onOpen();
+  });
+  menu.addEventListener("click", (ev) => ev.stopPropagation());
+}
+function stItem(m, dist, onPick, on) {
+  const li = document.createElement("li"); li.className = "cand" + (on ? " on" : ""); li.style.setProperty("--lc", COLOR[m.line] || "#888");
+  const sw = document.createElement("span"); sw.className = "sw";
+  const col = document.createElement("span"); col.className = "col";
+  const ln = document.createElement("span"), nm = document.createElement("span");
+  ln.className = "ln"; ln.textContent = lineText(m);
+  nm.className = "nm"; nm.textContent = m.name;
+  col.appendChild(ln); col.appendChild(nm); li.appendChild(sw); li.appendChild(col);
+  if (dist) { const d = document.createElement("span"); d.className = "dist"; d.textContent = dist; li.appendChild(d); }
+  li.addEventListener("click", onPick);
+  return li;
+}
+function noteLi(text, cls) { const li = document.createElement("li"); li.className = "note " + (cls || ""); li.textContent = text; return li; }
+let COORDS = null, nearSeq = 0;
+async function loadCoords() {
+  if (COORDS) return COORDS;
+  const r = await fetch("coords.json");
+  if (!r.ok) throw new Error(r.status);
+  COORDS = (await r.json()).stations;
+  return COORDS;
+}
+function hav(lat1, lng1, lat2, lng2) {
+  const R = 6371000, r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function fmtDist(m) { return m < 1000 ? "約" + (Math.round(m / 10) * 10 || 10) + "m" : "約" + (m / 1000).toFixed(1) + "km"; }
+function nearest(lat, lng) {
+  const out = [];
+  for (const m of META) {
+    const c = COORDS[m.name];
+    if (!c) continue;
+    const d = hav(lat, lng, c[0], c[1]);
+    if (d <= NEAR_MAX) out.push({ m, d });
+  }
+  return out.sort((a, b) => a.d - b.d);
+}
+function renderNear(items, acc) {
+  const ul = $("nearmenu"); ul.innerHTML = "";
+  const accTxt = acc != null ? "現在地の精度：±" + Math.round(acc) + "m" : "";
+  if (acc != null && acc > 300) ul.appendChild(noteLi(accTxt + "（精度が低いため、実際の最寄り駅と異なる場合があります）", "warn"));
+  else if (accTxt) ul.appendChild(noteLi(accTxt));
+  for (const b of items) ul.appendChild(stItem(b.m, fmtDist(b.d), () => { closeMenus(); pickStation(b.m.name); }));
+  if (!items.length) ul.appendChild(noteLi("1km以内に駅がありません"));
+  ul.appendChild(noteLi("直線距離です（徒歩の道のりとは異なります）。"));
+}
+function openNear() {
+  const ul = $("nearmenu"), my = ++nearSeq;
+  ul.innerHTML = ""; ul.appendChild(noteLi("取得中…"));
+  const fail = (msg) => { if (my !== nearSeq) return; ul.innerHTML = ""; ul.appendChild(noteLi(msg, "err")); };
+  if (!navigator.geolocation) { fail("この端末・ブラウザでは位置情報を利用できません。"); return; }
+  loadCoords().then(() => {
+    navigator.geolocation.getCurrentPosition((pos) => {
+      if (my !== nearSeq) return;
+      renderNear(nearest(pos.coords.latitude, pos.coords.longitude), pos.coords.accuracy);
+    }, (err) => {
+      fail(err && err.code === 1 ? "位置情報の利用が許可されていません。ブラウザ／端末の設定で許可してください。" :
+        err && err.code === 3 ? "位置情報の取得がタイムアウトしました。もう一度お試しください。" : "現在地を取得できませんでした。電波の良い場所でもう一度お試しください。");
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+  }, () => fail("駅の位置データを読み込めませんでした。"));
+}
+regMenu("near", $("nearbtn"), $("nearmenu"), openNear);
+document.addEventListener("click", () => closeMenus());
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeMenus(); });
 
 render(true);
 setInterval(() => render(false), 1000);
