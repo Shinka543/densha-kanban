@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/5 * * * *"   # GitHub の cron は遅れる／間引かれることがある（実際は 5〜20 分間隔になりがち）
+    - cron: "*/5 * * * *" # GitHub の cron は遅れる／間引かれることがある（実際は 5〜20 分間隔になりがち）
   workflow_dispatch:
 
 permissions:
@@ -17,16 +17,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/configure-pages@v6
         id: pages
+
       - name: 運行情報を取得して status.json を作る
         run: |
           mkdir -p _site
@@ -35,8 +34,18 @@ jobs:
           curl -fsS -m 20 "${{ steps.pages.outputs.base_url }}/status.json" -o prev.json || echo '{}' > prev.json
           python3 scripts/fetch_status.py _site/status.json prev.json || cp prev.json _site/status.json
           cat _site/status.json | head -c 400; echo
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v5
         id: deployment
